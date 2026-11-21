@@ -6,7 +6,7 @@ def bfs(maze, start, goal):
     n = len(maze)  # number of rows
     m = len(maze[0])  # number of cols
     visited = [[False] * m for _ in range(n)]
-    q = deque((start, []))
+    q = deque([(start, [])])
     visited[start[0]][start[1]] = True
     explored = []
     while len(q) > 0:
@@ -27,5 +27,4 @@ def bfs(maze, start, goal):
             ):
                 visited[next_r][next_c] = True
                 q.append(((next_r, next_c), path))
-
     return None, explored

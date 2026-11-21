@@ -3,7 +3,7 @@ import heapq
 
 
 def astar(
-    maze, h, start, goal
+    maze, start, goal, h
 ):  # h is the heuristic function passed as a parameter e.g. manhattan,euclidean
     n = len(maze)  # number of rows
     m = len(maze[0])  # number of cols
@@ -12,8 +12,10 @@ def astar(
     opn = [(h(start, goal), 0, start, [])]  # f,g,cur,path
     explored = []
     closed = {}
+    f_values = {}  # to be used in viz
     while len(opn) > 0:
         f, g, cur, path = heapq.heappop(opn)
+        f_values[cur] = f
         if g > open_g[cur]:
             continue  # we reached this point before from a better way so skip
         path = path + [cur]
@@ -21,7 +23,7 @@ def astar(
         del open_g[cur]
         explored.append(cur)
         if cur == goal:
-            return path, explored
+            return path, explored, f_values
         cur_row, cur_col = cur
         for dir_r, dir_c in DIRS:
             next_r = cur_row + dir_r
@@ -47,4 +49,4 @@ def astar(
                     heapq.heappush(
                         opn, (g + 1 + h(nxt, goal), g + 1, (next_r, next_c), path)
                     )
-    return None, explored
+    return None, explored, f_values
