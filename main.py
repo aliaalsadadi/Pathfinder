@@ -6,7 +6,7 @@ from functools import partial
 from astar import astar
 from bfs import bfs
 from dfs import dfs
-from heurstics import euclidean_dist, manhattan_dist  # your module's spelling
+from heurstics import euclidean_dist, manhattan_dist
 from maze import load_maze
 from viz import draw
 
