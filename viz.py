@@ -40,7 +40,10 @@ def draw(maze, path, explored, start, goal, title, out_file, labels=None):
     plt.imshow(
         grid, cmap=ListedColormap(COLORS), vmin=0, vmax=5, interpolation="nearest"
     )
-    if labels:
+    # Only draw per-cell f-value labels on small mazes. On large grids the
+    # thousands of overlapping numbers merge into a solid black blob that hides
+    # the path and explored cells, so we skip them.
+    if labels and cells <= 25:
         for (r, c), text in labels.items():
             plt.text(c, r, text, ha="center", va="center", fontsize=7)
     plt.title(title)
