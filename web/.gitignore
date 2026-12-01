@@ -1,0 +1,15 @@
+# Copied from the project root at build time (sources of truth live above).
+# main.py is generated from ../game.py (pygbag needs the entry named main.py).
+main.py
+bfs.py
+dfs.py
+astar.py
+heurstics.py
+dirs.py
+maze.py
+
+# Mazes copied in from ../mazes/ at build time for the Load button.
+mazes/
+
+# pygbag build output (deploy this to GitHub Pages; don't commit it to main).
+build/

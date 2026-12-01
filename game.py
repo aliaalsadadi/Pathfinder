@@ -10,19 +10,38 @@ replay logic can be tested without a window; App does input and drawing.
 
 from __future__ import annotations
 
+import asyncio
 import os
 import random
 import re
+import time
 from dataclasses import dataclass
 from functools import partial
 
 import numpy as np
 import pygame
-from matplotlib.colors import to_rgb
 
-from main import ALGORITHMS, timed
+from astar import astar
+from bfs import bfs
+from dfs import dfs
+from heurstics import euclidean_dist, manhattan_dist
 from maze import generate_solvable_maze, load_maze
-from viz import COLORS
+
+
+# Algorithm registry and timer, inlined from main.py so the game carries no
+# matplotlib dependency and can be compiled to WebAssembly with pygbag.
+ALGORITHMS = {
+    "bfs": bfs,
+    "dfs": dfs,
+    "astar_manhattan": partial(astar, h=manhattan_dist),
+    "astar_euclidean": partial(astar, h=euclidean_dist),
+}
+
+
+def timed(algorithm, maze, start, goal):
+    t = time.perf_counter()
+    result = algorithm(maze, start, goal)
+    return result, time.perf_counter() - t
 
 GRID_SIZES = [5, 10, 15, 20, 30, 40, 50, 75, 100]
 DEFAULT_SIZE = 20
@@ -36,9 +55,12 @@ DEFAULT_SPEED = 250  # cells per second
 FREE, WALL, EXPLORED, PATH, START, GOAL = range(6)
 
 CELL_NAMES = ["Free", "Wall", "Explored", "Path", "Start", "Goal"]
-# viz.COLORS converted with matplotlib so the cells match the PNGs exactly
-# (pygame's own "green" is a different colour from matplotlib's).
-CELL_RGB = np.array([[round(255 * v) for v in to_rgb(c)] for c in COLORS], np.uint8)
+# viz.COLORS converted to RGB once, hardcoded here so the cells match the PNGs
+# exactly (matplotlib's "green" is #008000, not pygame's) without importing
+# matplotlib: white, black, #bcd7f5, #e8a33d, green, red.
+CELL_RGB = np.array(
+    [[255, 255, 255], [0, 0, 0], [188, 215, 245],
+     [232, 163, 61], [0, 128, 0], [255, 0, 0]], np.uint8)
 
 WALL_TOOL, ERASE_TOOL, START_TOOL, GOAL_TOOL = "Wall", "Erase", "Start", "Goal"
 TOOLS = [WALL_TOOL, ERASE_TOOL, START_TOOL, GOAL_TOOL]
@@ -201,8 +223,13 @@ def next_size(current, step):
 
 
 def list_maze_files():
-    """Maze names in mazes/ (without .txt), in natural order: 10 before 100."""
-    names = [os.path.splitext(f)[0] for f in os.listdir(MAZE_DIR) if f.endswith(".txt")]
+    """Maze names in mazes/ (without .txt), in natural order: 10 before 100.
+    Returns [] when there is no mazes/ folder (e.g. in the web build)."""
+    try:
+        files = os.listdir(MAZE_DIR)
+    except FileNotFoundError:
+        return []
+    names = [os.path.splitext(f)[0] for f in files if f.endswith(".txt")]
     return sorted(names, key=lambda name: [
         int(part) if part.isdigit() else part for part in re.split(r"(\d+)", name)
     ])
@@ -627,7 +654,9 @@ class App:
         image = self.fonts[font].render(text, True, color)
         self.screen.blit(image, image.get_rect(**{"center" if centred else "topleft": pos}))
 
-    def run(self):
+    async def run(self):
+        # async + `await asyncio.sleep(0)` each frame lets this same loop run both
+        # on the desktop and in the browser under pygbag (WebAssembly).
         clock = pygame.time.Clock()
         while self.running:
             dt = min(clock.tick(FPS) / 1000, MAX_FRAME_TIME)
@@ -639,13 +668,14 @@ class App:
                 self.handle_event(event)
             self.draw()
             pygame.display.flip()
+            await asyncio.sleep(0)
         pygame.quit()
 
 
-def main():
+async def main():
     os.chdir(os.path.dirname(os.path.abspath(__file__)))  # mazes/ is relative
-    App().run()
+    await App().run()
 
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())
